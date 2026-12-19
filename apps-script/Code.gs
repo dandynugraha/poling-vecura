@@ -1,38 +1,37 @@
 /**
- * Vecura Campus Friends 2026: satu script untuk dua halaman.
+ * Vecura Campus Friends 2026: endpoint voting "mau belajar docking bareng Dandy?".
  *
- *   1. Daftar hadir  -> tiap event punya tab sendiri
- *   2. Voting        -> tab "Polling Belajar Docking", anonim
+ * Script ini BERDIRI SENDIRI. Dia nempel di spreadsheet voting yang baru,
+ * terpisah dari spreadsheet daftar hadir, dan tidak ada hubungannya sama sekali
+ * dengan script absen. Dua-duanya punya alamat /exec sendiri-sendiri.
  *
- * File ini menggantikan isi Apps Script yang lama. Halaman absen yang sudah
- * jalan TIDAK berubah perilakunya, cuma ketambahan jalur baru untuk voting.
+ * CARA PASANG (sekali saja, sekitar 3 menit)
+ *  1. Buka sheets.new, bikin spreadsheet BARU. Kasih nama bebas,
+ *     misalnya "Voting Belajar Docking VCF26".
+ *  2. Di spreadsheet itu: Ekstensi -> Apps Script. Hapus semua isinya,
+ *     tempel file ini, lalu simpan.
+ *  3. Deploy -> Deployment baru -> ikon gerigi -> Aplikasi web.
+ *       Jalankan sebagai : Saya
+ *       Siapa yang punya akses : Siapa saja
+ *     Deploy -> Beri otorisasi -> izinkan.
+ *  4. Salin URL Aplikasi web-nya (yang berakhiran /exec), lalu tempel ke
+ *     js/config.js di bagian `endpoint`.
  *
- * CARA PASANG (sekali saja, sekitar 2 menit)
- *  1. Buka spreadsheet kamu di Google Sheets.
- *  2. Ekstensi -> Apps Script. Hapus semua isinya, tempel file ini.
- *  3. Simpan.
- *  4. Deploy -> Kelola deployment -> ikon pensil -> Versi: Versi baru -> Deploy.
- *     Alamat /exec-nya tetap sama, jadi tidak ada yang perlu diganti di web.
+ * KALAU FILE INI DIUBAH LAGI: Deploy -> Kelola deployment -> ikon pensil ->
+ * Versi: Versi baru -> Deploy. Alamat /exec-nya tidak berubah.
  *
- * Script ini NEMPEL di spreadsheet, jadi alamat spreadsheet-nya tidak pernah
- * muncul di kode yang di-upload ke GitHub.
+ * Tabnya dibuat otomatis waktu ada orang voting pertama kali, lengkap dengan
+ * judul kolomnya. Tidak perlu disiapkan manual.
  *
- * Soal voting: tidak ada nama, email, atau nomor yang diminta maupun disimpan.
- * Yang masuk cuma pilihan, usulan waktu, jenis perangkat, dan satu kode acak
- * yang dibuat di HP pemilih. Kode itu gunanya supaya satu orang tidak kehitung
- * dua kali dan masih bisa mengubah jawabannya.
+ * SOAL ANONIM
+ * Tidak ada nama, email, atau nomor yang diminta maupun disimpan. Yang masuk
+ * cuma pilihan, tanggal usulan, jenis perangkat, dan satu kode acak yang dibuat
+ * di HP pemilih sendiri. Kode itu gunanya dua: satu orang tidak kehitung dua
+ * kali, dan dia masih bisa mengubah jawabannya. Kode itu bukan identitas, dan
+ * hilang kalau dia menghapus data situs di HP-nya.
  */
 
-var FALLBACK_SHEET = 'Attendance';
 var POLL_SHEET = 'Polling Belajar Docking';
-
-var HEADERS = [
-  'Timestamp', 'Event', 'Event date', 'Format', 'Full name', 'Email', 'WhatsApp',
-  'Institution', 'Faculty / Program', 'Level', 'Year', 'Vecura account',
-  'Referral used', 'Referral code', 'Docking familiarity (1-5)',
-  'Confidence after (1-5)', 'Wants to try first', 'Feedback',
-  'Consent to report', 'Consent photo', 'Time to fill (s)', 'Device'
-];
 
 var POLL_HEADERS = [
   'Waktu', 'Pilihan', 'Jawaban', 'Tanggal usulan', 'Tanggal (tertulis)',
@@ -49,10 +48,8 @@ function doGet(e) {
       out = pollStats_(p.sheet || POLL_SHEET, p.poll || '');
     } else if (p.action === 'poll') {
       out = savePoll_(JSON.parse(p.pollPayload || p.payload || '{}'));
-    } else if (p.payload) {
-      out = save_(JSON.parse(p.payload));
     } else {
-      out = { ok: false, error: 'no payload' };
+      out = { ok: false, error: 'aksi tidak dikenal' };
     }
   } catch (err) {
     out = { ok: false, error: String(err) };
@@ -68,8 +65,7 @@ function doGet(e) {
 function doPost(e) {
   var out;
   try {
-    var body = JSON.parse(e.postData.contents);
-    out = body && body.poll ? savePoll_(body) : save_(body);
+    out = savePoll_(JSON.parse(e.postData.contents));
   } catch (err) {
     out = { ok: false, error: String(err) };
   }
@@ -85,70 +81,22 @@ function clean_(raw, fallback) {
   return raw.length > 90 ? raw.substring(0, 90).trim() : raw;
 }
 
-function headedSheet_(ss, name, headers, widths) {
+/** Ambil tabnya, bikin dulu kalau belum ada, sekalian rapikan judul kolomnya. */
+function pollSheet_(ss, name) {
   var sh = ss.getSheetByName(name);
   if (!sh) sh = ss.insertSheet(name);
   if (sh.getLastRow() === 0) {
-    sh.appendRow(headers);
-    sh.getRange(1, 1, 1, headers.length).setFontWeight('bold')
+    sh.appendRow(POLL_HEADERS);
+    sh.getRange(1, 1, 1, POLL_HEADERS.length).setFontWeight('bold')
       .setBackground('#ECFFF7').setFontColor('#073F4C');
     sh.setFrozenRows(1);
-    for (var c in widths) if (widths.hasOwnProperty(c)) sh.setColumnWidth(+c, widths[c]);
+    var w = { 1: 150, 2: 110, 3: 280, 4: 130, 5: 210, 6: 170, 7: 170, 8: 190 };
+    for (var c in w) if (w.hasOwnProperty(c)) sh.setColumnWidth(+c, w[c]);
   }
   return sh;
 }
 
-/* ======================= 1. daftar hadir ======================= */
-
-function tabName_(d) { return clean_(d.sheet || d.event, FALLBACK_SHEET); }
-
-function sheetFor_(ss, name) {
-  return headedSheet_(ss, name, HEADERS,
-    { 1: 150, 2: 240, 5: 190, 6: 230, 9: 220, 18: 320 });
-}
-
-function save_(d) {
-  var lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var name = tabName_(d);
-    var sh = sheetFor_(ss, name);
-
-    // Satu orang mengisi sekali per event. Tiap event punya tab sendiri, jadi
-    // cukup lihat kolom email di tab ini saja.
-    var email = String(d.email || '').toLowerCase().trim();
-    if (email) {
-      var last = sh.getLastRow();
-      if (last > 1) {
-        var vals = sh.getRange(2, 6, last - 1, 1).getValues();   // kolom F = Email
-        for (var i = 0; i < vals.length; i++) {
-          if (String(vals[i][0]).toLowerCase().trim() === email) {
-            return { ok: true, duplicate: true, sheet: name };
-          }
-        }
-      }
-    }
-
-    sh.appendRow([
-      new Date(), d.event || '', d.eventDate || '', d.format || '', d.name || '', email,
-      d.phone ? "'" + d.phone : '', d.institution || '', d.program || '', d.level || '',
-      d.year || '', d.account || '', d.referralUsed || '', d.referralCode || '',
-      d.familiarity || '', d.confidence || '', d.interest || '', d.feedback || '',
-      d.consentData || '', d.consentPhoto || '', d.durationSec || '', d.device || ''
-    ]);
-    return { ok: true, row: sh.getLastRow(), sheet: name };
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-/* ============================ 2. voting ============================ */
-
-function pollSheet_(ss, name) {
-  return headedSheet_(ss, name, POLL_HEADERS,
-    { 1: 150, 2: 110, 3: 280, 4: 130, 5: 210, 6: 170, 7: 170, 8: 190 });
-}
+/* ============================ simpan suara ============================ */
 
 function savePoll_(d) {
   var lock = LockService.getScriptLock();

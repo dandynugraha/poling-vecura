@@ -1,10 +1,17 @@
 /* Pengaturan halaman voting.
-   endpoint = alamat web app Apps Script (yang berakhiran /exec).
+
+   endpoint = alamat web app Apps Script milik VOTING, yang berakhiran /exec.
+   Ini PUNYA SENDIRI, bukan punya halaman daftar hadir. Spreadsheet-nya juga
+   terpisah, jadi data absen dan data voting tidak pernah ketemu.
+
+   Cara dapat alamatnya ada di apps-script/Code.gs, bagian paling atas.
+   Selama masih kosong, halaman ini sengaja menolak mengirim dan memberi tahu
+   pemakainya, jadi tidak ada suara yang hilang diam-diam.
+
    Alamat spreadsheet-nya SENGAJA tidak ditulis di sini. Script-nya nempel di
-   spreadsheet, jadi file ini tidak memberi jalan siapa pun untuk membukanya.
-   Hasil voting masuk ke tab tersendiri, namanya ada di `sheet` di bawah. */
+   spreadsheet, jadi file ini tidak memberi jalan siapa pun untuk membukanya. */
 window.POLL_CONFIG = {
-  endpoint: 'https://script.google.com/macros/s/AKfycbyif1pAxPMAkbvZQ6YRtVgsZ_62zilNti7gjDmsxN7cxv1Up8HDLjjOaRVfwxRpN9I/exec',
+  endpoint: '',
   sheet: 'Polling Belajar Docking',
   poll: 'belajar-docking-2026',
 

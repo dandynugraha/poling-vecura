@@ -38,17 +38,27 @@ HP-nya, kodenya hilang dan dia jadi orang baru.
 
 ## Yang harus dilakukan sekali di Google Sheets
 
-Halaman ini pakai endpoint Apps Script yang sama dengan halaman daftar hadir,
-jadi scriptnya perlu diperbarui dulu supaya kenal jalur voting:
+Voting ini punya **spreadsheet dan Apps Script sendiri**, terpisah dari halaman
+daftar hadir. Dua-duanya tidak saling kenal, jadi data absen tidak akan pernah
+tercampur dengan data voting.
 
-1. Buka spreadsheet kamu, lalu **Ekstensi -> Apps Script**.
-2. Hapus semua isinya, tempel `apps-script/Code.gs` dari repo ini.
-   File itu sudah berisi dua-duanya: daftar hadir dan voting.
-3. Simpan, lalu **Deploy -> Kelola deployment -> pensil -> Versi: Versi baru -> Deploy**.
+1. Buka `sheets.new`, bikin spreadsheet **baru**. Kasih nama bebas,
+   misalnya "Voting Belajar Docking VCF26".
+2. Di spreadsheet itu: **Ekstensi -> Apps Script**. Hapus semua isinya,
+   tempel `apps-script/Code.gs` dari repo ini, lalu simpan.
+3. **Deploy -> Deployment baru -> ikon gerigi -> Aplikasi web**
+   - Jalankan sebagai: **Saya**
+   - Siapa yang punya akses: **Siapa saja**
 
-Alamat `/exec`-nya tidak berubah, jadi halaman absen yang sudah jalan tetap aman.
-Sebelum langkah ini dilakukan, halaman voting sengaja menolak mengirim dan
-memberi tahu pemakainya, jadi tidak ada data nyasar ke tab daftar hadir.
+   Deploy, lalu beri otorisasi.
+4. Salin URL yang berakhiran `/exec`, tempel ke `js/config.js` di bagian
+   `endpoint`.
+
+Tab "Polling Belajar Docking" dibuat otomatis waktu ada orang voting pertama
+kali, lengkap dengan judul kolomnya. Tidak perlu disiapkan manual.
+
+Selama `endpoint` masih kosong, halaman votingnya sengaja menolak mengirim dan
+memberi tahu pemakainya, jadi tidak ada suara yang hilang diam-diam.
 
 ## Alamat spreadsheet
 

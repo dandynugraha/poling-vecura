@@ -248,6 +248,10 @@
   }
 
   function submit() {
+    if (!C.endpoint) {                 // belum ditempel alamat /exec-nya
+      toast('Alamat tujuannya belum diisi. Lihat js/config.js.');
+      return;
+    }
     state.sending = true;
     $('#send').classList.add('on');
     var body = {
@@ -350,7 +354,7 @@
     [].forEach.call(host.children, function (b) {
       if (b.dataset.id === was) { b.classList.add('on'); b.setAttribute('aria-checked', 'true'); }
     });
-    call({ action: 'stats', poll: C.poll, sheet: C.sheet }, function (res) {
+    if (C.endpoint) call({ action: 'stats', poll: C.poll, sheet: C.sheet }, function (res) {
       if (res && res.ok && res.stats) {
         $('#doneTitle').textContent = 'Kamu sudah voting';
         paintStats(res.stats);
