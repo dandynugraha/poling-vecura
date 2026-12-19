@@ -1,6 +1,6 @@
 /* Voting "mau belajar docking bareng Dandy?"
    Anonim: tidak ada nama, email, atau nomor yang diminta maupun dikirim.
-   Yang disimpan cuma pilihan, usulan waktu, jenis perangkat, dan satu kode
+   Yang disimpan cuma pilihan, tanggal usulan, jenis perangkat, dan satu kode
    acak di HP kamu sendiri supaya satu orang tidak kehitung dua kali dan masih
    bisa ganti jawaban. */
 (function () {
@@ -12,7 +12,7 @@
   var LS_VOTE = 'vcf26_poll_vote';
   var LS_SND = 'vcf26_poll_sound';
 
-  var state = { vote: null, window: null, exact: '', sending: false };
+  var state = { vote: null, date: '', sending: false };
 
   /* ---------- kode anonim, cuma hidup di HP yang dipakai ---------- */
   function voterId() {
@@ -27,23 +27,87 @@
   function remember(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function recall(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
 
-  /* ---------- suara ---------- */
+  /* ================= musik: masuk pelan, keluar pelan, lalu mengulang =======
+     Pakai Web Audio supaya naik turunnya suara juga jalan di iPhone, karena di
+     sana .volume pada elemen audio memang diabaikan. Kalau browsernya tidak
+     mendukung, baru jatuh ke cara biasa. */
+  var FADE_IN = 1.6, FADE_OUT = 2.2, LOW = 0.12, FULL = 1;
   var sfx = $('#sfx'), sndOn = recall(LS_SND) !== 'off';
+  var actx = null, gain = null, wired = false, playing = false, dipping = false, rafId = 0;
+
+  function wire() {
+    if (wired) return;
+    wired = true;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      actx = new AC();
+      gain = actx.createGain();
+      gain.gain.value = 0;
+      actx.createMediaElementSource(sfx).connect(gain);
+      gain.connect(actx.destination);
+    } catch (e) { actx = null; gain = null; }
+  }
+
+  /** Geser suara ke `to` dalam `ms` milidetik, halus. */
+  function ramp(to, ms) {
+    if (gain && actx) {
+      var t = actx.currentTime;
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setValueAtTime(gain.gain.value, t);
+      gain.gain.linearRampToValueAtTime(to, t + Math.max(ms, 30) / 1000);
+      return;
+    }
+    cancelAnimationFrame(rafId);                 // cadangan: tanpa Web Audio
+    var from = sfx.volume, t0 = performance.now();
+    (function step(now) {
+      var k = Math.min(1, (now - t0) / Math.max(ms, 30));
+      try { sfx.volume = from + (to - from) * k; } catch (e) {}
+      if (k < 1) rafId = requestAnimationFrame(step);
+    })(t0);
+  }
+
+  function startSfx() {
+    if (!sndOn) return;
+    wire();
+    if (actx && actx.state === 'suspended') actx.resume();
+    if (!gain) { try { sfx.volume = 0; } catch (e) {} }
+    try {
+      var p = sfx.play();
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) { return; }
+    playing = true; dipping = false;
+    ramp(FULL, FADE_IN * 1000);
+  }
+
+  function stopSfx() {
+    if (!playing) return;
+    playing = false;
+    ramp(0, 700);
+    setTimeout(function () { if (!playing) { try { sfx.pause(); } catch (e) {} } }, 760);
+  }
+
+  /* Menjelang ujung lagu suaranya diturunkan, begitu mengulang dinaikkan lagi,
+     jadi sambungannya tidak terdengar memotong. */
+  sfx.addEventListener('timeupdate', function () {
+    if (!playing) return;
+    var d = sfx.duration;
+    if (!isFinite(d) || d < FADE_OUT * 2) return;
+    var left = d - sfx.currentTime;
+    if (left <= FADE_OUT && !dipping) { dipping = true; ramp(LOW, left * 1000); }
+    else if (left > FADE_OUT && dipping) { dipping = false; ramp(FULL, FADE_IN * 1000); }
+  });
+
   function paintSnd() {
     var b = $('#snd');
     b.classList.toggle('off', !sndOn);
-    b.textContent = sndOn ? '\u{1F50A}' : '\u{1F507}';
-    b.setAttribute('aria-label', sndOn ? 'Matikan suara' : 'Nyalakan suara');
-  }
-  function playSfx() {
-    if (!sndOn || !sfx) return;
-    try { sfx.currentTime = 0; var p = sfx.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    b.setAttribute('aria-label', sndOn ? 'Matikan musik' : 'Nyalakan musik');
   }
   $('#snd').addEventListener('click', function () {
     sndOn = !sndOn;
     remember(LS_SND, sndOn ? 'on' : 'off');
     paintSnd();
-    if (sndOn) playSfx(); else if (sfx) { try { sfx.pause(); } catch (e) {} }
+    if (sndOn) startSfx(); else stopSfx();
   });
   paintSnd();
 
@@ -51,7 +115,7 @@
   var tmo;
   function toast(msg) {
     var t = $('#toast'); t.textContent = msg; t.classList.add('on');
-    clearTimeout(tmo); tmo = setTimeout(function () { t.classList.remove('on'); }, 3200);
+    clearTimeout(tmo); tmo = setTimeout(function () { t.classList.remove('on'); }, 3400);
   }
   function show(id) {
     ['vVote', 'vDate', 'vDone'].forEach(function (v) {
@@ -65,6 +129,20 @@
       : /Android/i.test(ua) ? 'Android'
       : /Mac/i.test(ua) ? 'Mac' : /Windows/i.test(ua) ? 'Windows' : 'Lainnya';
     return (w < 700 ? 'HP' : w < 1024 ? 'Tablet' : 'Laptop') + ' / ' + os;
+  }
+  function iso(d) {
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  /** "2027-01-10" jadi "Minggu, 10 Januari 2027". Dirakit sendiri supaya
+      hasilnya sama di semua HP, tidak ikut bahasa sistem. */
+  var HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  var BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  function pretty(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
+    if (!m) return '';
+    var d = new Date(+m[1], +m[2] - 1, +m[3]);
+    return HARI[d.getDay()] + ', ' + d.getDate() + ' ' + BULAN[d.getMonth()] + ' ' + d.getFullYear();
   }
   function confetti() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -110,7 +188,7 @@
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'opt'; b.dataset.id = o.id;
     b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false');
-    b.innerHTML = '<span class="emo" aria-hidden="true">' + o.emo + '</span>' +
+    b.innerHTML = '<img class="pic" src="' + o.pic + '" alt="">' +
       '<span class="lab">' + o.label + '<span class="note">' + o.note + '</span></span>' +
       '<span class="tickbox" aria-hidden="true"></span>';
     b.addEventListener('click', function () { pick(o.id); });
@@ -124,49 +202,48 @@
       b.classList.toggle('on', on);
       b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
-    playSfx();          // lagunya langsung bunyi begitu dipilih
+    startSfx();          // lagunya masuk pelan begitu dipilih, lalu mengulang
     confetti();
     var o = C.options.filter(function (x) { return x.id === id; })[0];
     $('#echo').textContent = 'Pilihan kamu: ' + o.label;
     setTimeout(function () { show('vDate'); }, 420);
   }
 
-  /* ---------- 2. usulan tanggal ---------- */
-  var chost = $('#chips');
-  C.windows.forEach(function (w) {
-    var b = document.createElement('button');
-    b.type = 'button'; b.className = 'chip'; b.dataset.id = w.id;
-    b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false');
-    b.textContent = w.label;
-    b.addEventListener('click', function () {
-      state.window = w.id;
-      [].forEach.call(chost.children, function (c) {
-        var on = c.dataset.id === w.id;
-        c.classList.toggle('on', on);
-        c.setAttribute('aria-checked', on ? 'true' : 'false');
-      });
+  /* ---------- 2. tanggal usulan ---------- */
+  var inp = $('#exact'), box = inp.closest('.datebox');
+  (function () {
+    var a = new Date(); a.setDate(a.getDate() + (C.dateFrom || 0));
+    var b = new Date(); b.setDate(b.getDate() + (C.dateDays || 180));
+    inp.min = iso(a); inp.max = iso(b);
+  })();
+  function onDate() {
+    state.date = inp.value || '';
+    $('#prettyDate').textContent = state.date ? pretty(state.date) : '';
+    if (state.date) {
+      box.classList.remove('bad');
       $('#dateHint').classList.remove('bad');
-      $('#dateHint').textContent = 'Rentang tanggalnya wajib dipilih satu, sisanya bebas.';
-    });
-    chost.appendChild(b);
-  });
-  $('#exact').addEventListener('change', function () { state.exact = this.value || ''; });
+      $('#dateHint').textContent = 'Satu tanggal aja, yang menurut kamu paling gampang.';
+    }
+  }
+  inp.addEventListener('change', onDate);
+  inp.addEventListener('input', onDate);
   $('#backBtn').addEventListener('click', function () { show('vVote'); });
 
   /* ---------- 3. kirim ---------- */
   $('#sendBtn').addEventListener('click', function () {
     if (state.sending) return;
-    if (!state.window) {
-      $('#dateHint').textContent = 'Pilih dulu satu rentang waktunya ya.';
+    if (!state.date) {
+      $('#dateHint').textContent = 'Isi dulu tanggalnya ya, satu aja.';
       $('#dateHint').classList.add('bad');
-      chost.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      box.classList.add('bad');
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
     submit();
   });
 
-  function labelOf(list, id) {
-    var f = list.filter(function (x) { return x.id === id; })[0];
+  function labelOf(id) {
+    var f = C.options.filter(function (x) { return x.id === id; })[0];
     return f ? f.label : '';
   }
 
@@ -178,10 +255,9 @@
       sheet: C.sheet,
       voterId: voterId(),
       vote: state.vote,
-      voteLabel: labelOf(C.options, state.vote),
-      window: state.window,
-      windowLabel: labelOf(C.windows, state.window),
-      exactDate: state.exact,
+      voteLabel: labelOf(state.vote),
+      date: state.date,
+      dateLabel: pretty(state.date),
       device: device()
     };
     call({ action: 'poll', pollPayload: JSON.stringify(body) }, function (res) {
@@ -224,8 +300,8 @@
       var mine = state.vote === o.id;
       var d = document.createElement('div');
       d.className = 'bar' + (mine ? ' mine' : '');
-      d.innerHTML = '<div class="brow"><span class="bname">' + o.emo + ' ' + o.label +
-        (mine ? '<span class="me">pilihan kamu</span>' : '') + '</span>' +
+      d.innerHTML = '<div class="brow"><span class="bname"><img src="' + o.pic + '" alt="">' +
+        '<span>' + o.label + (mine ? '<span class="me">pilihan kamu</span>' : '') + '</span></span>' +
         '<span class="bpct">' + pct + '%</span></div>' +
         '<span class="btrack"><i class="bfill"></i></span>';
       bars.appendChild(d);
@@ -238,11 +314,11 @@
       : 'Kamu yang pertama voting. Ajak yang lain ya.';
 
     var w = $('#winner');
-    var top = st && st.topWindowLabel;
+    var top = st && st.topDate && pretty(st.topDate);
     if (top) {
       w.classList.remove('hide');
-      w.innerHTML = 'Sejauh ini paling banyak yang usul <b>' + top + '</b>' +
-        (st.topWindowCount ? ' (' + st.topWindowCount + ' suara)' : '') + '.';
+      w.innerHTML = 'Tanggal yang paling banyak diusulin sejauh ini: <b>' + top + '</b>' +
+        (st.topDateCount > 1 ? ' (' + st.topDateCount + ' suara)' : '') + '.';
     } else {
       w.classList.add('hide');
     }
@@ -254,7 +330,7 @@
   });
 
   $('#shareBtn').addEventListener('click', function () {
-    var url = location.href.split('#')[0];
+    var url = location.href.split('#')[0].split('?')[0];
     var txt = 'Mau belajar molecular docking tanpa ngoding bareng Dandy? Voting dulu di sini:';
     if (navigator.share) {
       navigator.share({ title: 'Voting belajar docking', text: txt, url: url }).catch(function () {});
@@ -275,7 +351,11 @@
       if (b.dataset.id === was) { b.classList.add('on'); b.setAttribute('aria-checked', 'true'); }
     });
     call({ action: 'stats', poll: C.poll, sheet: C.sheet }, function (res) {
-      if (res && res.ok) { $('#doneTitle').textContent = 'Kamu sudah voting'; paintStats(res.stats); show('vDone'); }
+      if (res && res.ok && res.stats) {
+        $('#doneTitle').textContent = 'Kamu sudah voting';
+        paintStats(res.stats);
+        show('vDone');
+      }
     }, function () {});
   }
 })();

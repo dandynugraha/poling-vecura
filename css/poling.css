@@ -1,6 +1,8 @@
 /* Voting "mau belajar docking bareng Dandy?"
-   Warna dan hurufnya ikut template resmi VCF26. Satu halaman, dibuat
-   untuk layar HP dulu (iPhone dan Android), baru melebar di layar besar. */
+   Warna, huruf, dan stikernya ikut template resmi VCF26, sama seperti
+   halaman daftar hadir. Dibuat untuk layar HP dulu (iPhone dan Android),
+   baru melebar di layar besar. Tidak memakai emoji: semua gambar di sini
+   stiker Vecura. */
 :root{
   --green:#34B780; --bright:#09C682; --teal:#073F4C; --teal2:#004259;
   --mint:#ECFFF7; --mint2:#F5FDFA; --ink:#0B1F26; --muted:#5C7077;
@@ -24,15 +26,32 @@ body{
 #bg::after{content:"";position:absolute;inset:0;opacity:.45;
   background:url('../assets/bg.png') center/cover no-repeat;mix-blend-mode:multiply}
 
+/* stiker yang nempel di latar, biar nggak polos */
+.sticker{position:fixed;z-index:1;pointer-events:none;user-select:none;opacity:.5}
+.sticker.s1{width:clamp(70px,13vw,130px);left:-14px;bottom:8%;transform:rotate(-12deg)}
+.sticker.s2{width:clamp(96px,17vw,180px);right:-22px;top:9%;transform:rotate(8deg)}
+@media (max-width:620px){
+  .sticker.s1{bottom:2%;width:74px;opacity:.38}
+  .sticker.s2{top:auto;bottom:1%;right:-26px;width:104px;opacity:.38}
+}
+
 /* ---------- kepala halaman ---------- */
-header.top{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;
+header.top{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;
   gap:12px;padding:max(14px,env(safe-area-inset-top)) clamp(16px,5vw,34px) 0}
 header.top .logo{height:30px}
-.sndbtn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;
-  font-size:17px;line-height:1;cursor:pointer;color:var(--teal);
-  box-shadow:0 6px 16px rgba(7,63,76,.07);transition:transform .18s var(--ease)}
+.sndbtn{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:#fff;
+  cursor:pointer;padding:0;display:grid;place-items:center;
+  box-shadow:0 6px 16px rgba(7,63,76,.07);transition:transform .18s var(--ease),opacity .2s}
 .sndbtn:active{transform:scale(.92)}
-.sndbtn.off{opacity:.5}
+.sndbtn svg{width:21px;height:21px;fill:none;stroke:var(--teal);stroke-width:1.9;
+  stroke-linecap:round;stroke-linejoin:round}
+.sndbtn svg .horn{fill:var(--teal);stroke-width:1.4}
+.sndbtn svg .x{opacity:0}
+.sndbtn.off{opacity:.62}
+.sndbtn.off svg{stroke:var(--muted)}
+.sndbtn.off svg .horn{fill:var(--muted)}
+.sndbtn.off svg .w1,.sndbtn.off svg .w2{opacity:0}
+.sndbtn.off svg .x{opacity:1}
 
 main{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:14px;
@@ -45,26 +64,33 @@ main{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;align
 .view.live{display:block}
 @keyframes in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 
+/* ---------- judul tiap layar, dengan stikernya ---------- */
+.head{display:flex;align-items:center;gap:clamp(10px,3vw,16px)}
+.head .art{width:clamp(58px,16vw,84px);flex:none}
+#vVote .head .art{width:clamp(50px,13vw,70px)}
+
 /* ---------- teks ---------- */
-.eyebrow{margin:0 0 .5em;font-size:12px;font-weight:600;letter-spacing:.13em;
-  text-transform:uppercase;color:var(--green)}
-h1{margin:0;font-size:clamp(25px,7.2vw,38px);line-height:1.18;color:var(--teal);letter-spacing:-.01em}
+.eyebrow{margin:0 0 .4em;font-size:12px;font-weight:600;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--green);line-height:1.4}
+h1{margin:0;font-size:clamp(23px,6.4vw,34px);line-height:1.18;color:var(--teal);letter-spacing:-.01em}
 h2{margin:0;font-size:clamp(21px,5.8vw,30px);line-height:1.2;color:var(--teal)}
 .g{color:var(--green)}
-.sub{margin:.7em 0 0;font-size:clamp(14px,3.8vw,16px);line-height:1.6;color:var(--muted)}
+.sub{margin:clamp(12px,3vw,16px) 0 0;font-size:clamp(14px,3.8vw,16px);line-height:1.6;color:var(--muted)}
 .tiny{margin:1em 0 0;font-size:12.5px;line-height:1.55;color:var(--muted)}
 .tiny.bad{color:#C2410C;font-weight:500}
 .foot{position:relative;z-index:2;margin:0;font-size:11.5px;color:var(--muted);text-align:center}
 
 /* ---------- pilihan voting ---------- */
-.opts{display:grid;gap:10px;margin-top:clamp(18px,4.5vw,24px)}
-.opt{display:flex;align-items:center;gap:13px;width:100%;text-align:left;cursor:pointer;
+.opts{display:grid;gap:10px;margin-top:clamp(16px,4vw,22px)}
+.opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;
   background:#fff;border:2px solid var(--line);border-radius:16px;
-  padding:14px 15px;font:inherit;color:var(--ink);
+  padding:12px 14px;font:inherit;color:var(--ink);
   transition:border-color .2s var(--ease),background .2s var(--ease),transform .14s var(--ease)}
 .opt:active{transform:scale(.985)}
-.opt .emo{font-size:23px;line-height:1;flex:none;width:30px;text-align:center}
-.opt .lab{font-weight:600;font-size:clamp(15px,4.1vw,17px);line-height:1.3}
+.opt .pic{width:46px;height:46px;flex:none;object-fit:contain;
+  transition:transform .25s var(--ease)}
+.opt.on .pic{transform:scale(1.08) rotate(-4deg)}
+.opt .lab{font-weight:600;font-size:clamp(15px,4.1vw,17px);line-height:1.3;min-width:0}
 .opt .note{display:block;font-weight:400;font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.45}
 .opt .tickbox{margin-left:auto;flex:none;width:22px;height:22px;border-radius:50%;
   border:2px solid var(--line);position:relative;transition:all .2s var(--ease)}
@@ -74,21 +100,17 @@ h2{margin:0;font-size:clamp(21px,5.8vw,30px);line-height:1.2;color:var(--teal)}
   border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(43deg)}
 @media (hover:hover){.opt:hover{border-color:var(--green)}}
 
-/* ---------- usulan tanggal ---------- */
-.chips{display:flex;flex-wrap:wrap;gap:9px;margin-top:clamp(16px,4vw,22px)}
-.chip{cursor:pointer;background:#fff;border:2px solid var(--line);border-radius:999px;
-  padding:10px 15px;font:inherit;font-size:clamp(13px,3.6vw,14.5px);font-weight:500;color:var(--ink);
-  transition:all .18s var(--ease)}
-.chip:active{transform:scale(.96)}
-.chip.on{border-color:var(--green);background:var(--mint);color:var(--teal);font-weight:600}
-@media (hover:hover){.chip:hover{border-color:var(--green)}}
-
-.datebox{display:block;margin-top:16px;padding:13px 15px;border:1px solid var(--line);
-  border-radius:14px;background:var(--mint2)}
-.datebox span{display:block;font-size:12.5px;color:var(--muted);margin-bottom:7px}
-.datebox input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#fff;
-  border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px}
+/* ---------- tanggal ---------- */
+.datebox{display:block;margin-top:clamp(16px,4vw,22px);padding:15px 16px;
+  border:2px solid var(--line);border-radius:16px;background:var(--mint2)}
+.datebox span{display:block;font-size:12px;font-weight:600;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--green);margin-bottom:9px}
+.datebox input{width:100%;font:inherit;font-size:17px;font-weight:500;color:var(--ink);background:#fff;
+  border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:52px}
 .datebox input:focus{outline:2px solid var(--green);outline-offset:1px}
+.datebox em{display:block;margin-top:9px;font-size:13px;font-style:normal;color:var(--teal);
+  font-weight:600;min-height:1.2em}
+.datebox.bad{border-color:#F0A68A;background:#FFF7F3}
 
 /* ---------- tombol ---------- */
 .actions{display:flex;gap:10px;margin-top:clamp(18px,4.5vw,24px);flex-wrap:wrap}
@@ -102,18 +124,16 @@ h2{margin:0;font-size:clamp(21px,5.8vw,30px);line-height:1.2;color:var(--teal)}
 .btn.ghost{background:#fff;border-color:var(--line);color:var(--teal)}
 
 /* ---------- hasil ---------- */
-.donehead{display:flex;align-items:center;gap:14px}
-.mascot{width:clamp(62px,18vw,86px);flex:none}
 .bars{display:grid;gap:13px;margin-top:clamp(18px,4.5vw,24px)}
-.bar .brow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
-  flex-wrap:nowrap;
-  font-size:clamp(13px,3.7vw,14.5px);margin-bottom:6px}
-.bar .bname{font-weight:600;color:var(--teal);min-width:0;line-height:1.35}
-.bar .bpct{flex:none}
-.bar .bname .me{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:700;
+.bar .brow{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  flex-wrap:nowrap;font-size:clamp(13px,3.7vw,14.5px);margin-bottom:6px}
+.bar .bname{font-weight:600;color:var(--teal);min-width:0;line-height:1.35;
+  display:flex;align-items:center;gap:8px}
+.bar .bname img{width:24px;height:24px;flex:none;object-fit:contain}
+.bar .me{display:inline-block;margin-left:2px;font-size:10.5px;font-weight:700;
   letter-spacing:.07em;color:#fff;background:var(--green);border-radius:999px;padding:2px 7px;
-  vertical-align:middle}
-.bar .bpct{font-weight:700;color:var(--green);font-variant-numeric:tabular-nums}
+  white-space:nowrap}
+.bar .bpct{flex:none;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums}
 .bar .btrack{display:block;height:12px;border-radius:999px;background:rgba(7,63,76,.08);overflow:hidden}
 .bar .bfill{display:block;height:100%;width:0;border-radius:999px;
   background:linear-gradient(90deg,var(--green),var(--bright));transition:width .9s var(--ease)}
@@ -143,5 +163,5 @@ h2{margin:0;font-size:clamp(21px,5.8vw,30px);line-height:1.2;color:var(--teal)}
   100%{opacity:0;transform:translateY(60vh) rotate(420deg)}}
 
 @media (prefers-reduced-motion:reduce){
-  .view,.bar .bfill,.pop{animation:none!important;transition:none!important}
+  .view,.bar .bfill,.pop,.opt .pic{animation:none!important;transition:none!important}
 }

@@ -35,8 +35,8 @@ var HEADERS = [
 ];
 
 var POLL_HEADERS = [
-  'Waktu', 'Pilihan', 'Jawaban', 'Kode rentang', 'Rentang tanggal',
-  'Tanggal usulan', 'Perangkat', 'ID anonim', 'Poll'
+  'Waktu', 'Pilihan', 'Jawaban', 'Tanggal usulan', 'Tanggal (tertulis)',
+  'Perangkat', 'ID anonim', 'Poll'
 ];
 
 /* ============================ pintu masuk ============================ */
@@ -147,7 +147,7 @@ function save_(d) {
 
 function pollSheet_(ss, name) {
   return headedSheet_(ss, name, POLL_HEADERS,
-    { 1: 150, 2: 110, 3: 280, 4: 120, 5: 210, 6: 140, 7: 170, 8: 170, 9: 190 });
+    { 1: 150, 2: 110, 3: 280, 4: 130, 5: 210, 6: 170, 7: 170, 8: 190 });
 }
 
 function savePoll_(d) {
@@ -161,8 +161,8 @@ function savePoll_(d) {
     var id = String(d.voterId || '').trim();
 
     var row = [
-      new Date(), d.vote || '', d.voteLabel || '', d.window || '', d.windowLabel || '',
-      d.exactDate || '', d.device || '', id, poll
+      new Date(), d.vote || '', d.voteLabel || '', d.date || '', d.dateLabel || '',
+      d.device || '', id, poll
     ];
 
     // Sudah pernah voting dari perangkat yang sama? Timpa barisnya, jangan
@@ -170,7 +170,7 @@ function savePoll_(d) {
     var updated = false;
     var last = sh.getLastRow();
     if (id && last > 1) {
-      var keys = sh.getRange(2, 8, last - 1, 2).getValues();   // kolom H dan I
+      var keys = sh.getRange(2, 7, last - 1, 2).getValues();   // kolom G dan H
       for (var i = 0; i < keys.length; i++) {
         if (String(keys[i][0]).trim() === id && String(keys[i][1]) === poll) {
           sh.getRange(i + 2, 1, 1, POLL_HEADERS.length).setValues([row]);
@@ -179,7 +179,10 @@ function savePoll_(d) {
         }
       }
     }
-    if (!updated) sh.appendRow(row);
+    if (!updated) {
+      sh.appendRow(row);
+      sh.getRange(sh.getLastRow(), 4).setNumberFormat('@');
+    }
 
     return { ok: true, updated: updated, sheet: name, stats: tally_(sh, poll) };
   } finally {
@@ -190,37 +193,46 @@ function savePoll_(d) {
 function pollStats_(sheetName, poll) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sh = ss.getSheetByName(clean_(sheetName, POLL_SHEET));
-  if (!sh) return { ok: true, stats: { total: 0, votes: {}, windows: {} } };
+  if (!sh) return { ok: true, stats: { total: 0, votes: {}, dates: {} } };
   return { ok: true, stats: tally_(sh, String(poll || '')) };
 }
 
-/** Hitung suara dan usulan waktu. Tidak mengembalikan apa pun selain angka. */
+/** Hitung suara dan tanggal usulan. Tidak mengembalikan apa pun selain angka. */
 function tally_(sh, poll) {
   var last = sh.getLastRow();
-  var out = { total: 0, votes: {}, windows: {}, topWindow: '', topWindowLabel: '', topWindowCount: 0 };
+  var out = { total: 0, votes: {}, dates: {}, topDate: '', topDateCount: 0 };
   if (last < 2) return out;
 
   var vals = sh.getRange(2, 1, last - 1, POLL_HEADERS.length).getValues();
   for (var i = 0; i < vals.length; i++) {
     var r = vals[i];
-    if (poll && String(r[8]) !== poll) continue;
+    if (poll && String(r[7]) !== poll) continue;
     var v = String(r[1] || '').trim();
     if (!v) continue;
     out.total++;
     out.votes[v] = (out.votes[v] || 0) + 1;
-    var wid = String(r[3] || '').trim();
-    if (wid) {
-      if (!out.windows[wid]) out.windows[wid] = { label: String(r[4] || wid), n: 0 };
-      out.windows[wid].n++;
-    }
+    var day = dateKey_(r[3]);
+    if (day) out.dates[day] = (out.dates[day] || 0) + 1;
   }
 
-  for (var k in out.windows) if (out.windows.hasOwnProperty(k)) {
-    if (out.windows[k].n > out.topWindowCount) {
-      out.topWindowCount = out.windows[k].n;
-      out.topWindow = k;
-      out.topWindowLabel = out.windows[k].label;
+  // yang paling banyak diusulkan; kalau seri, yang paling awal tanggalnya
+  for (var k in out.dates) if (out.dates.hasOwnProperty(k)) {
+    var n = out.dates[k];
+    if (n > out.topDateCount || (n === out.topDateCount && out.topDate && k < out.topDate)) {
+      out.topDateCount = n;
+      out.topDate = k;
     }
   }
   return out;
+}
+
+/** Sel tanggal bisa terbaca sebagai teks "2027-01-10" atau sebagai Date,
+    tergantung bagaimana Sheets menafsirkannya. Keduanya dijadikan satu bentuk. */
+function dateKey_(cell) {
+  if (cell instanceof Date) {
+    return cell.getFullYear() + '-' +
+      ('0' + (cell.getMonth() + 1)).slice(-2) + '-' + ('0' + cell.getDate()).slice(-2);
+  }
+  var s = String(cell || '').trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
 }

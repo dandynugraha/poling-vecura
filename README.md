@@ -8,9 +8,14 @@ spreadsheet yang sama dengan halaman daftar hadir, tapi di tab sendiri.
 
 ## Cara kerjanya
 
-1. Orang buka link, pilih satu dari tiga jawaban. Begitu dipilih, lagunya bunyi.
-2. Lanjut ke usulan waktu: pilih satu rentang, boleh sekalian sebut tanggal pasti.
-3. Kirim, lalu langsung kelihatan hasil sementara semua orang dalam bentuk bar.
+1. Orang buka link, pilih satu dari tiga jawaban. Begitu dipilih, musiknya masuk
+   pelan-pelan, lalu mengulang terus dengan sambungan yang halus.
+2. Lanjut ke satu kolom tanggal: isi tanggal yang paling pas buat dia.
+3. Kirim, lalu langsung kelihatan hasil sementara semua orang dalam bentuk bar,
+   plus tanggal yang paling banyak diusulkan.
+
+Tidak memakai emoji sama sekali. Semua gambarnya stiker Vecura dari set yang
+sama dengan halaman daftar hadir, dan ikon suaranya digambar sendiri.
 
 ## Soal anonim
 
@@ -21,8 +26,8 @@ spreadsheet cuma:
 |---|---|
 | Waktu | kapan dia voting |
 | Pilihan, Jawaban | gas / minat / nanti |
-| Kode rentang, Rentang tanggal | usulan waktunya |
-| Tanggal usulan | kalau dia sebut tanggal pasti |
+| Tanggal usulan | tanggal pilihannya, bentuk 2027-01-10 |
+| Tanggal (tertulis) | tanggal yang sama, ditulis lengkap |
 | Perangkat | "HP / iOS", "Laptop / Windows", segitu saja |
 | ID anonim | kode acak yang dibuat di HP dia sendiri |
 | Poll | nama polingnya, buat jaga-jaga kalau nanti bikin poling lain |
@@ -52,6 +57,13 @@ jadi orang yang buka kode ini di GitHub tetap tidak bisa membuka datanya.
 
 ## Mengubah isinya
 
-Hampir semua yang perlu diubah ada di `js/config.js`: pertanyaan, tiga pilihan
-jawaban, daftar rentang tanggal, dan nama tab tujuannya. Tidak perlu menyentuh
-file lain.
+Hampir semua yang perlu diubah ada di `js/config.js`: tiga pilihan jawaban
+beserta stikernya, batas tanggal yang boleh dipilih, dan nama tab tujuannya.
+Judul pertanyaannya ada di `index.html`. Tidak perlu menyentuh file lain.
+
+## Musiknya
+
+`assets/sound2.mp3`, salinan dari `04 Aset Bersama/Audio/sond 2.mp3`. Bunyinya
+begitu orang memilih jawaban, jadi masih dalam satu ketukan jari dan tidak
+ditolak browser HP. Naik turunnya suara memakai Web Audio supaya ikut jalan di
+iPhone, karena di sana `volume` pada elemen audio memang diabaikan.

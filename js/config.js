@@ -8,22 +8,14 @@ window.POLL_CONFIG = {
   sheet: 'Polling Belajar Docking',
   poll: 'belajar-docking-2026',
 
+  // Stikernya dari set resmi VCF26. Tidak memakai emoji.
   options: [
-    { id: 'gas',   emo: '\u{1F680}', label: 'GAS, aku ikut',
+    { id: 'gas',   pic: 'assets/go.png',   label: 'Gas, aku ikut',
       note: 'Catat aku, tinggal kasih tahu tanggalnya' },
-    { id: 'minat', emo: '\u{1F440}', label: 'Minat, tapi lihat tanggalnya dulu',
+    { id: 'minat', pic: 'assets/look.png', label: 'Minat, tapi lihat tanggalnya dulu',
       note: 'Tertarik, tinggal cocok-cocokin jadwal' },
-    { id: 'nanti', emo: '\u{1F91D}', label: 'Belum bisa, lain kali ya',
+    { id: 'nanti', pic: 'assets/calm.png', label: 'Belum bisa, lain kali ya',
       note: 'Lagi padat, tapi tetap mau dikabarin' }
-  ],
-
-  windows: [
-    { id: 'des-akhir',  label: 'Akhir Desember 2026' },
-    { id: 'jan-awal',   label: 'Awal Januari 2027' },
-    { id: 'jan-tengah', label: 'Pertengahan Januari 2027' },
-    { id: 'jan-akhir',  label: 'Akhir Januari 2027' },
-    { id: 'feb',        label: 'Februari 2027' },
-    { id: 'bebas',      label: 'Bebas, ikut jadwal kamu' }
   ],
 
   // kalimat yang muncul di layar hasil, per pilihan
@@ -31,5 +23,9 @@ window.POLL_CONFIG = {
     gas:   'Sip, kamu masuk daftar!',
     minat: 'Oke, dicatat ya.',
     nanti: 'Nggak apa-apa, makasih sudah mampir.'
-  }
+  },
+
+  // batas tanggal yang boleh diusulkan
+  dateFrom: 0,     // mulai hari ini
+  dateDays: 180    // sampai 180 hari ke depan
 };

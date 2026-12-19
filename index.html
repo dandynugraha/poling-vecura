@@ -18,10 +18,19 @@
 </head>
 <body>
 <div id="bg"></div>
+<img class="sticker s1" src="assets/spark.png" alt="" aria-hidden="true">
+<img class="sticker s2" src="assets/confetti.png" alt="" aria-hidden="true">
 
 <header class="top">
   <img class="logo" src="assets/logo.png" alt="Vecura Campus Friends 2026">
-  <button id="snd" class="sndbtn" type="button" aria-label="Matikan suara" title="Suara">&#128266;</button>
+  <button id="snd" class="sndbtn" type="button" aria-label="Matikan musik">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path class="horn" d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z"/>
+      <path class="w1" d="M15.2 9.2a4 4 0 0 1 0 5.6"/>
+      <path class="w2" d="M17.9 6.6a7.7 7.7 0 0 1 0 10.8"/>
+      <path class="x" d="M15.6 9.6l5 4.8M20.6 9.6l-5 4.8"/>
+    </svg>
+  </button>
 </header>
 
 <main>
@@ -29,8 +38,13 @@
 
     <!-- ========== 1. voting ========== -->
     <section class="view live" id="vVote">
-      <p class="eyebrow">Voting kilat &middot; anonim</p>
-      <h1>Mau belajar <span class="g">docking</span> bareng Dandy?</h1>
+      <div class="head">
+        <img class="art" src="assets/ask.png" alt="">
+        <div>
+          <p class="eyebrow">Voting kilat, anonim</p>
+          <h1>Mau belajar <span class="g">docking</span> bareng Dandy?</h1>
+        </div>
+      </div>
       <p class="sub">Molecular docking tanpa ngoding, pakai Vecura. Dari jurusan apa pun boleh ikut, nggak perlu modal apa-apa selain penasaran.</p>
 
       <div class="opts" id="opts" role="radiogroup" aria-label="Pilihan voting"></div>
@@ -40,34 +54,38 @@
 
     <!-- ========== 2. usulan tanggal ========== -->
     <section class="view" id="vDate">
-      <p class="eyebrow" id="echo">Pilihan kamu tersimpan</p>
-      <h2>Enaknya kapan?</h2>
-      <p class="sub">Pilih rentang yang paling masuk buat kamu. Boleh juga langsung sebut tanggalnya.</p>
-
-      <div class="chips" id="chips" role="radiogroup" aria-label="Usulan waktu"></div>
+      <div class="head">
+        <img class="art" src="assets/plan.png" alt="">
+        <div>
+          <p class="eyebrow" id="echo">Pilihan kamu tersimpan</p>
+          <h2>Enaknya kapan?</h2>
+        </div>
+      </div>
+      <p class="sub">Isi tanggal yang paling pas buat kamu. Nanti aku cari tanggal yang paling banyak diusulin.</p>
 
       <label class="datebox" for="exact">
-        <span>Punya tanggal pasti? (boleh dikosongin)</span>
-        <input type="date" id="exact" min="2026-12-19" max="2027-12-31">
+        <span>Tanggal usulan kamu</span>
+        <input type="date" id="exact" required>
+        <em id="prettyDate"></em>
       </label>
 
       <div class="actions">
-        <button class="btn ghost" id="backBtn" type="button">&larr; Ganti pilihan</button>
+        <button class="btn ghost" id="backBtn" type="button">Ganti pilihan</button>
         <button class="btn primary" id="sendBtn" type="button">Kirim suara saya</button>
       </div>
-      <p class="tiny" id="dateHint">Rentang tanggalnya wajib dipilih satu, sisanya bebas.</p>
+      <p class="tiny" id="dateHint">Satu tanggal aja, yang menurut kamu paling gampang.</p>
     </section>
 
     <!-- ========== 3. hasil ========== -->
     <section class="view" id="vDone">
-      <div class="donehead">
-        <img src="assets/happy.png" alt="" class="mascot">
+      <div class="head">
+        <img class="art" src="assets/happy.png" alt="">
         <div>
           <p class="eyebrow">Suara kamu masuk</p>
           <h2 id="doneTitle">Makasih ya!</h2>
-          <p class="sub" id="doneSub">Ini hasil sementara dari semua yang sudah voting.</p>
         </div>
       </div>
+      <p class="sub" id="doneSub">Ini hasil sementara dari semua yang sudah voting.</p>
 
       <div class="bars" id="bars"></div>
       <p class="total" id="total"></p>
@@ -88,7 +106,7 @@
 
 <div id="toast"></div>
 <div id="send"><div><div class="spin"></div><p>Lagi ngirim suara kamu...</p></div></div>
-<audio id="sfx" src="assets/sound2.mp3" preload="auto" playsinline></audio>
+<audio id="sfx" src="assets/sound2.mp3" loop preload="auto" playsinline crossorigin="anonymous"></audio>
 
 <script src="js/config.js"></script>
 <script src="js/app.js"></script>
