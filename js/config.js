@@ -11,7 +11,7 @@
    Alamat spreadsheet-nya SENGAJA tidak ditulis di sini. Script-nya nempel di
    spreadsheet, jadi file ini tidak memberi jalan siapa pun untuk membukanya. */
 window.POLL_CONFIG = {
-  endpoint: '',
+  endpoint: 'https://script.google.com/macros/s/AKfycbxxsldDwvwQ4_MkwpMxIUHBtoyBYSJv9g65KjXGM16MsEQtRe2cKA8uOt3nfMAtoctJ/exec',
   sheet: 'Polling Belajar Docking',
   poll: 'belajar-docking-2026',
 
