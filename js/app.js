@@ -10,22 +10,49 @@
 
   var LS_ID = 'vcf26_poll_id';
   var LS_VOTE = 'vcf26_poll_vote';
+  var LS_DATE = 'vcf26_poll_date';
   var LS_SND = 'vcf26_poll_sound';
 
   var state = { vote: null, date: '', sending: false };
 
-  /* ---------- kode anonim, cuma hidup di HP yang dipakai ---------- */
-  function voterId() {
+  /* ---------- kode anonim, cuma hidup di perangkat yang dipakai ----------
+     Browser bawaan Instagram dan mode penyamaran kadang menolak localStorage.
+     Kalau kodenya cuma ditaruh di situ, orang yang sama bisa kehitung
+     berkali-kali tiap dia kirim ulang. Jadi disimpan di tiga tempat sekaligus:
+     memori halaman, cookie, lalu localStorage. */
+  var mem = {};
+  function cookieGet(k) {
+    var m = new RegExp('(?:^|; )' + k + '=([^;]*)').exec(document.cookie || '');
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+  function cookieSet(k, v) {
+    try {
+      document.cookie = k + '=' + encodeURIComponent(v) +
+        ';path=/;max-age=' + (400 * 86400) + ';samesite=lax' +
+        (location.protocol === 'https:' ? ';secure' : '');
+    } catch (e) {}
+  }
+  function remember(k, v) {
+    mem[k] = v;
+    cookieSet(k, v);
+    try { localStorage.setItem(k, v); } catch (e) {}
+  }
+  function recall(k) {
+    if (mem[k]) return mem[k];
     var v = '';
-    try { v = localStorage.getItem(LS_ID) || ''; } catch (e) {}
+    try { v = localStorage.getItem(k) || ''; } catch (e) {}
+    if (!v) v = cookieGet(k);
+    if (v) mem[k] = v;
+    return v;
+  }
+  function voterId() {
+    var v = recall(LS_ID);
     if (!v) {
       v = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
-      try { localStorage.setItem(LS_ID, v); } catch (e) {}
+      remember(LS_ID, v);
     }
     return v;
   }
-  function remember(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  function recall(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
 
   /* ================= musik: masuk pelan, keluar pelan, lalu mengulang =======
      Pakai Web Audio supaya naik turunnya suara juga jalan di iPhone, karena di
@@ -269,8 +296,10 @@
       $('#send').classList.remove('on');
       if (res && res.ok && res.stats) {
         remember(LS_VOTE, state.vote);
+        remember(LS_DATE, state.date);
         finish(res.stats);
-        toast(res.updated ? 'Jawaban kamu diperbarui.' : 'Suara kamu sudah masuk.');
+        toast(res.updated ? 'Jawaban lama kamu diganti, bukan ditambah.'
+          : 'Suara kamu sudah masuk.');
       } else {
         toast(res && res.error ? 'Belum bisa dikirim. Script Apps Script-nya perlu diperbarui dulu.'
           : 'Gagal mengirim. Coba lagi sebentar ya.');
@@ -288,6 +317,14 @@
     paintStats(stats);
     show('vDone');
     confetti();
+  }
+
+  /** Urutkan tanggal: yang paling banyak dulu, kalau seri yang paling awal. */
+  function topDates(st, k) {
+    var src = (st && st.dates) || {}, a = [];
+    for (var x in src) if (src.hasOwnProperty(x)) a.push({ d: x, n: +src[x] || 0 });
+    a.sort(function (p, q) { return q.n - p.n || (p.d < q.d ? -1 : 1); });
+    return a.slice(0, k || 3);
   }
 
   function paintStats(st) {
@@ -314,18 +351,33 @@
 
     var real = (st && st.total) || 0;
     $('#total').textContent = real
-      ? real + (real === 1 ? ' orang sudah voting' : ' orang sudah ikut voting')
+      ? real + (real === 1 ? ' orang sudah voting' : ' orang sudah ikut voting') +
+        ', satu perangkat dihitung satu suara'
       : 'Kamu yang pertama voting. Ajak yang lain ya.';
 
-    var w = $('#winner');
-    var top = st && st.topDate && pretty(st.topDate);
-    if (top) {
-      w.classList.remove('hide');
-      w.innerHTML = 'Tanggal yang paling banyak diusulin sejauh ini: <b>' + top + '</b>' +
-        (st.topDateCount > 1 ? ' (' + st.topDateCount + ' suara)' : '') + '.';
-    } else {
-      w.classList.add('hide');
-    }
+    // Daftar tanggal, bukan cuma satu pemenang. Kalau semuanya masih satu
+    // suara memang belum ada yang menonjol, dan itu dibilang apa adanya
+    // daripada menunjuk satu tanggal seolah-olah dia unggul.
+    var w = $('#winner'), list = topDates(st, 3);
+    if (!list.length) { w.classList.add('hide'); return; }
+    w.classList.remove('hide');
+
+    var head = list[0].n > 1
+      ? 'Paling banyak diusulin: <b>' + pretty(list[0].d) + '</b>, ' + list[0].n + ' suara.'
+      : 'Belum ada tanggal yang menonjol, masing-masing baru satu suara.';
+
+    var rows = list.map(function (r) {
+      var mine = state.date === r.d;
+      return '<div class="drow' + (mine ? ' mine' : '') + '">' +
+        '<span>' + pretty(r.d) + (mine ? ' <i>punya kamu</i>' : '') + '</span>' +
+        '<b>' + r.n + '</b></div>';
+    }).join('');
+
+    var own = state.date && !list.some(function (r) { return r.d === state.date; })
+      ? '<p class="ownd">Tanggal yang kamu usulin: <b>' + pretty(state.date) + '</b></p>'
+      : '';
+
+    w.innerHTML = head + '<div class="dlist">' + rows + '</div>' + own;
   }
 
   $('#againBtn').addEventListener('click', function () {
@@ -350,6 +402,8 @@
   var was = recall(LS_VOTE);
   if (was && C.options.some(function (o) { return o.id === was; })) {
     state.vote = was;
+    state.date = recall(LS_DATE);
+    if (state.date) { inp.value = state.date; onDate(); }
     $('#voteHint').textContent = 'Kamu sudah pernah voting dari perangkat ini. Pilih lagi kalau mau ganti jawaban.';
     [].forEach.call(host.children, function (b) {
       if (b.dataset.id === was) { b.classList.add('on'); b.setAttribute('aria-checked', 'true'); }
