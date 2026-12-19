@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mau Belajar Docking Bareng Dandy? · Vecura Campus Friends 2026</title>
+<meta name="description" content="Voting cepat dan anonim: mau ikut belajar molecular docking tanpa ngoding bareng Dandy, dan enaknya tanggal berapa.">
+<meta name="theme-color" content="#34B780">
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/logo.png">
+<meta property="og:title" content="Mau belajar docking bareng Dandy?">
+<meta property="og:description" content="Voting anonim, dua ketukan selesai. Sekalian usulin tanggalnya.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/poling.css">
+</head>
+<body>
+<div id="bg"></div>
+
+<header class="top">
+  <img class="logo" src="assets/logo.png" alt="Vecura Campus Friends 2026">
+  <button id="snd" class="sndbtn" type="button" aria-label="Matikan suara" title="Suara">&#128266;</button>
+</header>
+
+<main>
+  <div class="card" id="card">
+
+    <!-- ========== 1. voting ========== -->
+    <section class="view live" id="vVote">
+      <p class="eyebrow">Voting kilat &middot; anonim</p>
+      <h1>Mau belajar <span class="g">docking</span> bareng Dandy?</h1>
+      <p class="sub">Molecular docking tanpa ngoding, pakai Vecura. Dari jurusan apa pun boleh ikut, nggak perlu modal apa-apa selain penasaran.</p>
+
+      <div class="opts" id="opts" role="radiogroup" aria-label="Pilihan voting"></div>
+
+      <p class="tiny" id="voteHint">Pilih satu dulu ya. Nggak ada nama, nggak ada email, jadi santai aja.</p>
+    </section>
+
+    <!-- ========== 2. usulan tanggal ========== -->
+    <section class="view" id="vDate">
+      <p class="eyebrow" id="echo">Pilihan kamu tersimpan</p>
+      <h2>Enaknya kapan?</h2>
+      <p class="sub">Pilih rentang yang paling masuk buat kamu. Boleh juga langsung sebut tanggalnya.</p>
+
+      <div class="chips" id="chips" role="radiogroup" aria-label="Usulan waktu"></div>
+
+      <label class="datebox" for="exact">
+        <span>Punya tanggal pasti? (boleh dikosongin)</span>
+        <input type="date" id="exact" min="2026-12-19" max="2027-12-31">
+      </label>
+
+      <div class="actions">
+        <button class="btn ghost" id="backBtn" type="button">&larr; Ganti pilihan</button>
+        <button class="btn primary" id="sendBtn" type="button">Kirim suara saya</button>
+      </div>
+      <p class="tiny" id="dateHint">Rentang tanggalnya wajib dipilih satu, sisanya bebas.</p>
+    </section>
+
+    <!-- ========== 3. hasil ========== -->
+    <section class="view" id="vDone">
+      <div class="donehead">
+        <img src="assets/happy.png" alt="" class="mascot">
+        <div>
+          <p class="eyebrow">Suara kamu masuk</p>
+          <h2 id="doneTitle">Makasih ya!</h2>
+          <p class="sub" id="doneSub">Ini hasil sementara dari semua yang sudah voting.</p>
+        </div>
+      </div>
+
+      <div class="bars" id="bars"></div>
+      <p class="total" id="total"></p>
+
+      <div class="winner" id="winner"></div>
+
+      <div class="actions">
+        <button class="btn ghost" id="againBtn" type="button">Ubah jawaban saya</button>
+        <button class="btn primary" id="shareBtn" type="button">Bagikan link ini</button>
+      </div>
+      <p class="tiny">Pengumuman jadwalnya nanti lewat Instagram dan Discord. Sampai ketemu.</p>
+    </section>
+
+  </div>
+
+  <p class="foot">Muhammad Dandy Nugraha &middot; Vecura Campus Friend 2026 &middot; IPB University</p>
+</main>
+
+<div id="toast"></div>
+<div id="send"><div><div class="spin"></div><p>Lagi ngirim suara kamu...</p></div></div>
+<audio id="sfx" src="assets/sound2.mp3" preload="auto" playsinline></audio>
+
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
